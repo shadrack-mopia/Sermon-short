@@ -96,6 +96,12 @@ def test_brand_kit_watermark_api(client):
     # old names are still accepted and stored as grid cells
     k = client.patch(f"/api/brand-kits/{k['id']}", json={"logo_position": "bottom-right"}).json()
     assert k["logo_position"] == "r5c2"
+    # logo size / opacity
+    assert (k["logo_size"], k["logo_opacity"]) == (100, 90)
+    k = client.patch(f"/api/brand-kits/{k['id']}", json={"logo_size": 180, "logo_opacity": 55}).json()
+    assert (k["logo_size"], k["logo_opacity"]) == (180, 55)
+    for field, bad in (("logo_size", 49), ("logo_size", 301), ("logo_opacity", 5), ("logo_opacity", 101)):
+        assert client.patch(f"/api/brand-kits/{k['id']}", json={field: bad}).status_code == 422
     for bad in ("somewhere", "r6c0", "r0c3"):
         assert client.patch(f"/api/brand-kits/{k['id']}", json={"watermark_position": bad}).status_code == 422
         assert client.patch(f"/api/brand-kits/{k['id']}", json={"logo_position": bad}).status_code == 422
@@ -142,6 +148,7 @@ def test_migration_upgrades_existing_database(tmp_path, monkeypatch):
     con = sqlite3.connect(dbfile)
     row = con.execute("select watermark_text, watermark_position, logo_position, watermark_size, watermark_opacity, "
                       "social_icons from brand_kits where id='k1'").fetchone()
+    logo = con.execute("select logo_size, logo_opacity from brand_kits where id='k1'").fetchone()
     clips = dict(con.execute("select id, options from generated_clips"))
     versions = [v for (v,) in con.execute("select version from schema_version order by version")]
     con.close()
@@ -151,4 +158,13 @@ def test_migration_upgrades_existing_database(tmp_path, monkeypatch):
     import json
     assert json.loads(clips["c1"]) == {"captions": True, "wm_position": "r5c1", "wm_size": 120}
     assert json.loads(clips["c2"])["wm_position"] is None  # "use the brand kit" left alone
-    assert versions == [1, 2, 3]
+    assert logo == (100, 90)  # v4: logo size/opacity added with defaults
+    assert versions == [1, 2, 3, 4]
+
+
+def test_logo_width_scales_with_size():
+    from app.pipeline.render import logo_width
+    assert logo_width(1080, 1920, 100) == int(1080 * 0.16)
+    assert logo_width(1080, 1920, 200) == int(1080 * 0.32)
+    assert logo_width(1920, 1080, 50) == int(1080 * 0.08)  # based on the short side, any aspect
+    assert logo_width(1080, 1920, 9999) == logo_width(1080, 1920, 300)  # clamped

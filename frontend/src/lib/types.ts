@@ -125,6 +125,9 @@ export interface ClipOptions {
   wm_size: number | null;
   wm_opacity: number | null;
   wm_icons: SocialIcon[] | null;
+  /** Per-clip logo overrides; null = use the brand kit's setting. */
+  logo_size: number | null;
+  logo_opacity: number | null;
 }
 
 export type ClipStatus = "queued" | "rendering" | "ready" | "failed";
@@ -215,6 +218,8 @@ export interface BrandKit {
   watermark_opacity: number;
   social_icons: SocialIcon[];
   logo_position: LogoPosition;
+  logo_size: number;
+  logo_opacity: number;
   default_template_id: string | null;
   is_default: boolean;
   auto_apply: boolean;

@@ -68,6 +68,7 @@ def brand_out(b: BrandKit) -> dict:
         "watermark_size": b.watermark_size or 100, "watermark_opacity": b.watermark_opacity or 80,
         "social_icons": b.social_icons or [],
         "logo_position": normalize_position(b.logo_position, DEFAULT_LOGO_POSITION),
+        "logo_size": b.logo_size or 100, "logo_opacity": b.logo_opacity or 90,
         "default_template_id": b.default_template_id, "is_default": b.is_default,
         "auto_apply": b.auto_apply,
         "logo_url": f"/api/brand-kits/{b.id}/logo?t={int(b.updated_at.timestamp())}" if b.logo_path else None,

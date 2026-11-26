@@ -159,7 +159,7 @@ export default function BrandPage() {
                 </div>
                 <div className="text-xs text-slate-500">
                   {k.font ? `Font: ${k.font} · ` : ""}Logo:{" "}
-                  {positionLabel(k.logo_position)}
+                  {positionLabel(k.logo_position)}, {k.logo_size}%
                   {k.watermark_text || k.social_icons.length
                     ? ` · Watermark: ${positionLabel(k.watermark_position)}, ${k.watermark_size}%`
                     : ""}
@@ -226,6 +226,8 @@ function KitDialog({
     watermark_opacity: kit?.watermark_opacity ?? 80,
     social_icons: kit?.social_icons ?? ([] as SocialIcon[]),
     logo_position: kit?.logo_position ?? ("r0c2" as LogoPosition),
+    logo_size: kit?.logo_size ?? 100,
+    logo_opacity: kit?.logo_opacity ?? 90,
     default_template_id: kit?.default_template_id ?? "",
     is_default: kit?.is_default ?? false,
     auto_apply: kit?.auto_apply ?? true,
@@ -261,6 +263,8 @@ function KitDialog({
       watermark_opacity: form.watermark_opacity,
       social_icons: form.social_icons,
       logo_position: form.logo_position,
+      logo_size: form.logo_size,
+      logo_opacity: form.logo_opacity,
       default_template_id: form.default_template_id || null,
       is_default: form.is_default,
       auto_apply: form.auto_apply,
@@ -389,6 +393,30 @@ function KitDialog({
                 }}
               />
             </div>
+            <div className="mt-4 max-w-xs space-y-3">
+              <RangeField
+                label="Size"
+                value={form.logo_size}
+                min={50}
+                max={300}
+                step={10}
+                onChange={(v) => set("logo_size", v)}
+                disabled={!logoPreview}
+              />
+              <RangeField
+                label="Opacity"
+                value={form.logo_opacity}
+                min={10}
+                max={100}
+                onChange={(v) => set("logo_opacity", v)}
+                disabled={!logoPreview}
+              />
+              {!logoPreview && (
+                <p className="text-xs text-slate-500">
+                  Upload a logo to adjust its size and opacity.
+                </p>
+              )}
+            </div>
           </div>
           <div>
             <Label>Logo position</Label>
@@ -515,6 +543,8 @@ function KitDialog({
                 }}
                 logoUrl={logoPreview}
                 logoPosition={form.logo_position}
+                logoSize={form.logo_size}
+                logoOpacity={form.logo_opacity}
               />
               <p className="max-w-[180px] text-center text-[11px] text-slate-400">
                 Same image as the rendered clip. Each clip can override these

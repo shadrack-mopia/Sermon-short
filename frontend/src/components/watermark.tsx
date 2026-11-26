@@ -107,14 +107,22 @@ export function WatermarkPreview({
   width = 180,
   logoUrl,
   logoPosition,
+  logoSize = 100,
+  logoOpacity = 90,
+  showWatermark = true,
   backgroundUrl,
   className,
 }: {
   look: WatermarkLook;
+  /** false = preview the logo only (watermark switched off) */
+  showWatermark?: boolean;
   aspect?: Aspect;
   width?: number;
   logoUrl?: string | null;
   logoPosition?: LogoPosition;
+  /** percent of the default logo size (16% of the short side), same as the renderer */
+  logoSize?: number;
+  logoOpacity?: number;
   backgroundUrl?: string | null;
   className?: string;
 }) {
@@ -122,8 +130,12 @@ export function WatermarkPreview({
   const scale = width / ow;
   const height = oh * scale;
   const margin = Math.min(ow, oh) * 0.04 * scale;
-  const logoW = Math.min(ow, oh) * 0.16 * scale;
-  const src = useDebounced(watermarkPreviewUrl(look));
+  const logoW =
+    Math.min(ow, oh) *
+    0.16 *
+    (Math.max(50, Math.min(300, logoSize)) / 100) *
+    scale;
+  const src = useDebounced(showWatermark ? watermarkPreviewUrl(look) : null);
   const [natural, setNatural] = useState<{
     src: string;
     w: number;
@@ -159,7 +171,7 @@ export function WatermarkPreview({
   const logoStyle: React.CSSProperties = {
     position: "absolute",
     width: logoW,
-    opacity: 0.92,
+    opacity: Math.max(10, Math.min(100, logoOpacity)) / 100,
   };
   if (logoPosition)
     Object.assign(
@@ -216,7 +228,7 @@ export function WatermarkPreview({
           }
         />
       )}
-      {!src && (
+      {!src && showWatermark && (
         <div className="absolute inset-x-2 bottom-2 rounded bg-black/40 px-1.5 py-1 text-center text-[10px] text-white/80">
           Add text or an icon to see the watermark
         </div>

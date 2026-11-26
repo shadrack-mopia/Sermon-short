@@ -38,6 +38,8 @@ class RenderSpec:
     show_captions: bool = True
     logo_path: str | None = None
     logo_position: str = "r0c2"
+    logo_size: int = 100  # percent of the default (16% of the frame's short side)
+    logo_opacity: int = 90  # percent
     watermark: WatermarkSpec | None = None  # icons + text image overlay
     quality: str = "standard"  # standard | high | max
     color_transfer: str | None = None  # from ffprobe; HDR sources are tone-mapped to SDR
@@ -152,6 +154,11 @@ def x_expression(track: list[tuple[float, float]] | None, crop_x: float | None, 
 
 # ---------------- render ----------------
 
+def logo_width(ow: int, oh: int, size_pct: int) -> int:
+    """Logo width: 16% of the frame's short side at 100%, scaled by the size setting (50-300%)."""
+    return max(16, int(min(ow, oh) * 0.16 * max(50, min(300, size_pct or 100)) / 100))
+
+
 def render(spec: RenderSpec, workdir: Path, on_progress=None) -> None:
     s = get_settings()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -181,7 +188,7 @@ def render(spec: RenderSpec, workdir: Path, on_progress=None) -> None:
     logo_h = 0
     has_logo = bool(spec.logo_path and Path(spec.logo_path).is_file())
     if has_logo:
-        lw = int(min(ow, oh) * 0.16)
+        lw = logo_width(ow, oh, spec.logo_size)
         try:
             from PIL import Image
             with Image.open(spec.logo_path) as li:
@@ -190,7 +197,8 @@ def render(spec: RenderSpec, workdir: Path, on_progress=None) -> None:
             logo_h = lw
         pos = overlay_xy(normalize_position(spec.logo_position, DEFAULT_LOGO_POSITION), m)
         inputs += ["-loop", "1", "-i", str(spec.logo_path)]
-        graph += (f";[{n_in}:v]scale={lw}:-1,format=rgba,colorchannelmixer=aa=0.92[logo];"
+        alpha = max(10, min(100, spec.logo_opacity)) / 100
+        graph += (f";[{n_in}:v]scale={lw}:-1,format=rgba,colorchannelmixer=aa={alpha:.2f}[logo];"
                   f"{last}[logo]overlay={pos}:shortest=1[vlogo]")
         last, n_in = "[vlogo]", n_in + 1
     if spec.watermark and not spec.watermark.is_empty():

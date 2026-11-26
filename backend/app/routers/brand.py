@@ -51,6 +51,8 @@ class BrandIn(BaseModel):
     watermark_opacity: int = Field(default=80, ge=wm.OPACITY_MIN, le=wm.OPACITY_MAX)
     social_icons: list[SocialIcon] = Field(default_factory=list, max_length=6)
     logo_position: GridPosition = wm.DEFAULT_LOGO_POSITION
+    logo_size: int = Field(default=100, ge=wm.SIZE_MIN, le=wm.SIZE_MAX)
+    logo_opacity: int = Field(default=90, ge=wm.OPACITY_MIN, le=wm.OPACITY_MAX)
     default_template_id: str | None = None
     is_default: bool = False
     auto_apply: bool = True
@@ -66,6 +68,8 @@ class BrandPatch(BaseModel):
     watermark_opacity: int | None = Field(default=None, ge=wm.OPACITY_MIN, le=wm.OPACITY_MAX)
     social_icons: list[SocialIcon] | None = Field(default=None, max_length=6)
     logo_position: GridPosition | None = None
+    logo_size: int | None = Field(default=None, ge=wm.SIZE_MIN, le=wm.SIZE_MAX)
+    logo_opacity: int | None = Field(default=None, ge=wm.OPACITY_MIN, le=wm.OPACITY_MAX)
     default_template_id: str | None = None
     is_default: bool | None = None
     auto_apply: bool | None = None

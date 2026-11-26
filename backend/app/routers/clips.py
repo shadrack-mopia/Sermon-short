@@ -40,6 +40,8 @@ class ClipOptions(BaseModel):
     quality: Literal["standard", "high", "max"] = "standard"  # encoder quality (file size grows with quality)
     # Per-clip watermark overrides. None = use the brand kit's setting.
     wm_position: GridPosition | None = None  # grid cell r{0-5}c{0-2}
+    logo_size: int | None = Field(default=None, ge=50, le=300)  # per-clip logo overrides (None = brand kit)
+    logo_opacity: int | None = Field(default=None, ge=10, le=100)
     wm_size: int | None = Field(default=None, ge=50, le=300)
     wm_opacity: int | None = Field(default=None, ge=10, le=100)
     wm_icons: list[Literal["youtube", "tiktok", "instagram", "facebook", "x", "whatsapp"]] | None = Field(

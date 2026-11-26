@@ -452,6 +452,9 @@ def render_clip(clip_id: str, r: JobRunner) -> None:
         color_transfer = meta.get("color_transfer")
         logo = kit.logo_path if (kit and opts.get("logo", True)) else None
         logo_pos = kit.logo_position if kit else "r0c2"
+        # per-clip override, else the brand kit's setting
+        logo_size = opts.get("logo_size") or (kit.logo_size if kit else None) or 100
+        logo_opacity = opts.get("logo_opacity") or (kit.logo_opacity if kit else None) or 90
         watermark = spec_for_clip(kit, opts)
         old_video, old_thumb = c.video_path, c.thumb_path
         org_id, sermon_id, sdir = c.org_id, s.id, Path(s.storage_dir)
@@ -471,7 +474,8 @@ def render_clip(clip_id: str, r: JobRunner) -> None:
     spec = RenderSpec(src=src.path, out=str(out), start=start, end=end, src_w=src_w, src_h=src_h, aspect=aspect,
                       resolution=int(opts.get("resolution") or 1080), track=track, crop_x=opts.get("crop_x"),
                       words=words, style=style, show_captions=opts.get("captions", True), logo_path=logo,
-                      logo_position=logo_pos, watermark=watermark, quality=quality,
+                      logo_position=logo_pos, logo_size=logo_size, logo_opacity=logo_opacity,
+                      watermark=watermark, quality=quality,
                       color_transfer=color_transfer)
     r.update("rendering", 10, force=True)
     render(spec, work, lambda p: r.update("rendering", 10 + p * 85))

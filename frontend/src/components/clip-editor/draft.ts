@@ -31,6 +31,8 @@ export const DEFAULT_OPTIONS: ClipOptions = {
   wm_size: null,
   wm_opacity: null,
   wm_icons: null,
+  logo_size: null,
+  logo_opacity: null,
 };
 
 export function draftFromClip(c: Clip): Draft {

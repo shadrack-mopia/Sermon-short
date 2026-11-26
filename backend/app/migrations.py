@@ -34,6 +34,10 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         "ALTER TABLE brand_kits ADD COLUMN social_icons JSON NOT NULL DEFAULT '[]'",
     ]),
     (3, _grid_position_sql()),  # named corners/centre -> 6x3 grid cells (r{row}c{col})
+    (4, [  # logo size and opacity
+        "ALTER TABLE brand_kits ADD COLUMN logo_size INTEGER NOT NULL DEFAULT 100",
+        "ALTER TABLE brand_kits ADD COLUMN logo_opacity INTEGER NOT NULL DEFAULT 90",
+    ]),
 ]
 
 _ADD_COLUMN = re.compile(r"ALTER TABLE (\w+) ADD COLUMN (\w+)", re.I)

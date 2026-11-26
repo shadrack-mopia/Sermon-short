@@ -691,6 +691,11 @@ export function BrandingPanel({
     o.wm_size !== null ||
     o.wm_opacity !== null ||
     o.wm_icons !== null;
+  const logoOverridden = o.logo_size !== null || o.logo_opacity !== null;
+  const showLogo = !!(kit && o.logo && kit.logo_url);
+  const showWm = !!(kit && hasWatermark && o.watermark);
+  const logoSize = o.logo_size ?? kit?.logo_size ?? 100;
+  const logoOpacity = o.logo_opacity ?? kit?.logo_opacity ?? 90;
   const look: WatermarkLook | null = kit
     ? {
         text: kit.watermark_text ?? "",
@@ -776,11 +781,52 @@ export function BrandingPanel({
         />
       </div>
 
-      {kit && hasWatermark && o.watermark && look && (
+      {kit && look && (showLogo || showWm) && (
         <div className="@container rounded-xl border border-slate-200 p-4">
           <div className="flex flex-col gap-5 @lg:flex-row">
-            <div className="min-w-0 flex-1 space-y-4">
-              {advanced ? (
+            <div className="min-w-0 flex-1 space-y-6">
+              {advanced && showLogo && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-slate-900">
+                      Logo for this clip
+                    </div>
+                    {logoOverridden && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          updateOptions({ logo_size: null, logo_opacity: null })
+                        }
+                      >
+                        Use brand kit settings
+                      </Button>
+                    )}
+                  </div>
+                  <RangeField
+                    label="Size"
+                    value={logoSize}
+                    min={50}
+                    max={300}
+                    step={10}
+                    onChange={(v) => updateOptions({ logo_size: v })}
+                  />
+                  <RangeField
+                    label="Opacity"
+                    value={logoOpacity}
+                    min={10}
+                    max={100}
+                    onChange={(v) => updateOptions({ logo_opacity: v })}
+                  />
+                  <p className="text-xs text-slate-500">
+                    {logoOverridden
+                      ? "This clip uses its own logo size and opacity."
+                      : "Using the brand kit's settings."}{" "}
+                    The logo&apos;s position is set in the brand kit.
+                  </p>
+                </div>
+              )}
+              {!showWm ? null : advanced ? (
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-slate-900">
@@ -848,11 +894,12 @@ export function BrandingPanel({
                     The text comes from the brand kit.
                   </p>
                 </>
-              ) : (
+              ) : null}
+              {!advanced && (
                 <p className="text-sm text-slate-600">
-                  Switch to <strong>Advanced</strong> to change the
-                  watermark&apos;s position, size and social icons for this
-                  clip.
+                  Switch to <strong>Advanced</strong> to change the logo&apos;s
+                  size and opacity, and the watermark&apos;s position, size and
+                  social icons, for this clip.
                 </p>
               )}
             </div>
@@ -860,11 +907,15 @@ export function BrandingPanel({
               <Label>Preview</Label>
               <WatermarkPreview
                 look={look}
+                showWatermark={showWm}
                 aspect={draft.aspect}
                 width={draft.aspect === "16:9" ? 240 : 150}
-                logoUrl={o.logo ? kit.logo_url : null}
+                logoUrl={showLogo ? kit.logo_url : null}
                 logoPosition={kit.logo_position}
-                backgroundUrl={clip.thumbnail_url}
+                logoSize={logoSize}
+                logoOpacity={logoOpacity}
+                // the sermon's original frame: the clip's own thumbnail already has the old branding burned in
+                backgroundUrl={`/api/sermons/${clip.sermon_id}/thumbnail`}
               />
             </div>
           </div>
