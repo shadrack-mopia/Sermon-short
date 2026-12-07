@@ -1,15 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import password_reset as pr
 from ..config import get_settings
 from ..db import get_db
-from ..models import BrandKit, Organization, OrganizationMember, User
+from ..jobs import notify
+from ..models import BrandKit, Organization, OrganizationMember, User, utcnow
 from ..serializers import user_out
 from ..security import (
     COOKIE_NAME,
     Ctx,
+    RateLimiter,
     audit,
     current_ctx,
     hash_password,
@@ -71,7 +74,76 @@ def _me(ctx: Ctx, db: Session) -> dict:
 @router.get("/auth/config")
 def auth_config(db: Session = Depends(get_db)):
     has_users = db.scalar(select(func.count(User.id))) > 0
-    return {"registration_open": get_settings().allow_registration or not has_users}
+    return {"registration_open": get_settings().allow_registration or not has_users,
+            "email_configured": get_settings().email_configured}
+
+
+# ---------- forgot / reset password ----------
+
+class ForgotIn(BaseModel):
+    email: EmailStr
+
+
+class ResetIn(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+forgot_limiter = RateLimiter(5, 900)  # per IP and per email, 15 minutes
+
+
+@router.post("/auth/forgot-password")
+def forgot_password(body: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """Always answers the same way, so it can't be used to find out which emails have accounts."""
+    email = body.email.lower()
+    forgot_limiter.check(f"forgot-ip:{request.client.host if request.client else '?'}")
+    forgot_limiter.check(f"forgot-email:{email}")
+    s = get_settings()
+    user = db.scalar(select(User).where(User.email == email))
+    if user and user.is_active:
+        member = db.scalar(select(OrganizationMember).where(OrganizationMember.user_id == user.id))
+        if s.email_configured:
+            token, _ = pr.create_token(db, user, s.reset_link_minutes, "email")
+            background.add_task(pr.send_reset_email, user.email, user.name, pr.reset_url(token), s.reset_link_minutes)
+        if member:
+            # let the church's admins know, so they can make a reset link if email isn't set up
+            admins = db.scalars(select(OrganizationMember).where(
+                OrganizationMember.org_id == member.org_id, OrganizationMember.role.in_(("owner", "admin")),
+                OrganizationMember.user_id != user.id)).all()
+            for a in admins:
+                notify(db, member.org_id, "Password reset requested",
+                       f"{user.name or user.email} forgot their password. Open Team and choose "
+                       f"“Reset password” to make them a reset link.", "/team", "info", user_id=a.user_id)
+            audit(db, None, "user.forgot_password", user.id, org_id=member.org_id, user_id=user.id)
+        db.commit()
+    return {"ok": True, "email_configured": s.email_configured}
+
+
+@router.get("/auth/reset-password/{token}")
+def check_reset_token(token: str, request: Request, db: Session = Depends(get_db)):
+    forgot_limiter.check(f"reset-check:{request.client.host if request.client else '?'}")
+    found = pr.find_valid(db, token)
+    if not found:
+        raise HTTPException(404, "This reset link is invalid or has expired. Ask for a new one.")
+    row, user = found
+    return {"valid": True, "email": pr.mask_email(user.email), "expires_at": row.expires_at.isoformat() + "Z"}
+
+
+@router.post("/auth/reset-password")
+def reset_password(body: ResetIn, request: Request, db: Session = Depends(get_db)):
+    login_limiter.check(f"reset:{request.client.host if request.client else '?'}")
+    found = pr.find_valid(db, body.token)
+    if not found:
+        raise HTTPException(400, "This reset link is invalid or has expired. Ask for a new one.")
+    row, user = found
+    row.used_at = utcnow()
+    user.password_hash = hash_password(body.new_password)
+    user.token_version += 1  # sign out every existing session
+    member = db.scalar(select(OrganizationMember).where(OrganizationMember.user_id == user.id))
+    audit(db, None, "user.reset_password", user.id, method=row.method,
+          org_id=member.org_id if member else None, user_id=user.id)
+    db.commit()
+    return {"ok": True}
 
 
 @router.post("/auth/register")
@@ -182,6 +254,27 @@ def add_member(body: MemberIn, ctx: Ctx = Depends(require_admin), db: Session = 
     audit(db, ctx, "org.add_member", user.id, role=body.role)
     db.commit()
     return user_out(user, body.role)
+
+
+@router.post("/org/members/{user_id}/reset-link")
+def member_reset_link(user_id: str, ctx: Ctx = Depends(require_admin), db: Session = Depends(get_db)):
+    """An owner/admin makes a one-time reset link to give to a teammate who forgot their password."""
+    m = db.scalar(select(OrganizationMember).where(OrganizationMember.org_id == ctx.org_id,
+                                                   OrganizationMember.user_id == user_id))
+    user = db.get(User, user_id) if m else None
+    if not m or not user or not user.is_active:
+        raise HTTPException(404, "Member not found")
+    if user.id == ctx.user.id:
+        raise HTTPException(400, "Change your own password in Settings")
+    if m.role == "owner" or (m.role == "admin" and ctx.role != "owner"):
+        raise HTTPException(403, "Only the owner can reset an admin's password; the owner uses scripts\\reset-password.ps1")
+    hours = get_settings().admin_reset_link_hours
+    token, row = pr.create_token(db, user, hours * 60, "admin", created_by=ctx.user.id)
+    audit(db, ctx, "org.member_reset_link", user.id)
+    db.commit()
+    # the frontend turns the path into a full link using the address the admin is using
+    return {"token": token, "path": f"{pr.RESET_PATH}?token={token}", "expires_at": row.expires_at.isoformat() + "Z",
+            "hours": hours}
 
 
 @router.delete("/org/members/{user_id}")

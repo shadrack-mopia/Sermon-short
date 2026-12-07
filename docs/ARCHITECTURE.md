@@ -17,7 +17,7 @@ network. No paid services, no subscriptions.
                                           └──────────┬───────────────┘
                                                      │ SQLite (WAL)
                                                      ▼
-                                          D:\Sermons\db\app.db
+                                          D:\Sermons_Shorts\db\app.db
                                                      ▲
                                           ┌──────────┴───────────────┐
                                           │ Worker process           │
@@ -29,7 +29,7 @@ network. No paid services, no subscriptions.
                                           │  └ OpenCV face detection │
                                           └──────────┬───────────────┘
                                                      ▼
-                                     D:\Sermons\media\<org>\<sermon>\...
+                                     D:\Sermons_Shorts\media\<org>\<sermon>\...
 ```
 
 Replacements for the paid services in the original brief:
@@ -179,4 +179,4 @@ inspirational, all) change the instructions and the category weighting.
 
 None required. Local installs: FFmpeg (present), Ollama + `qwen2.5:7b-instruct`
 + `nomic-embed-text` (on D:), faster-whisper model (downloaded once from
-Hugging Face to `D:\Sermons\models\whisper`), Node.js, Python 3.11.
+Hugging Face to `D:\Sermons_Shorts\models\whisper`), Node.js, Python 3.11.

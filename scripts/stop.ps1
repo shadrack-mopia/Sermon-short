@@ -2,7 +2,7 @@
 param([switch]$Quiet)
 $root = Split-Path $PSScriptRoot -Parent
 $be = Join-Path $root "backend"
-$dataDir = "D:/Sermons"
+$dataDir = "D:/Sermons_Shorts"
 if (Test-Path "$be\.env") {
     $line = Get-Content "$be\.env" | Where-Object { $_ -match '^DATA_DIR=' } | Select-Object -First 1
     if ($line) { $dataDir = $line.Substring(9) }

@@ -10,7 +10,12 @@ import { InlineError } from "@/components/ui/states";
 
 function safeNext(): string | null {
   const n = new URLSearchParams(window.location.search).get("next");
-  return n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/login") ? n : null;
+  return n &&
+    n.startsWith("/") &&
+    !n.startsWith("//") &&
+    !n.startsWith("/login")
+    ? n
+    : null;
 }
 
 export default function LoginPage() {
@@ -24,9 +29,16 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const me = await api.post<Me>("/api/auth/login", { email: email.trim(), password });
+      const me = await api.post<Me>("/api/auth/login", {
+        email: email.trim(),
+        password,
+      });
       const canOnboard = me.user.role === "owner" || me.user.role === "admin";
-      window.location.assign(!me.org.onboarded && canOnboard ? "/onboarding" : (safeNext() ?? "/dashboard"));
+      window.location.assign(
+        !me.org.onboarded && canOnboard
+          ? "/onboarding"
+          : (safeNext() ?? "/dashboard"),
+      );
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -35,11 +47,22 @@ export default function LoginPage() {
 
   return (
     <div className="animate-pop-in">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Welcome back</h1>
-      <p className="mt-1 text-sm text-slate-500">Sign in to your ministry workspace.</p>
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+        Welcome back
+      </h1>
+      <p className="mt-1 text-sm text-slate-500">
+        Sign in to your ministry workspace.
+      </p>
       <form onSubmit={submit} className="mt-8 space-y-4">
         <Field label="Email" htmlFor="email">
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </Field>
         <Field label="Password" htmlFor="password">
           <Input
@@ -51,6 +74,18 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
+        <div className="-mt-1 text-right">
+          <Link
+            href={
+              email.trim()
+                ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+                : "/forgot-password"
+            }
+            className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <InlineError>{error}</InlineError>
         <Button type="submit" loading={busy} className="w-full" size="lg">
           Sign in
@@ -58,7 +93,10 @@ export default function LoginPage() {
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">
         New here?{" "}
-        <Link href="/register" className="font-medium text-indigo-600 hover:text-indigo-800">
+        <Link
+          href="/register"
+          className="font-medium text-indigo-600 hover:text-indigo-800"
+        >
           Create an account
         </Link>
       </p>

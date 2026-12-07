@@ -12,7 +12,7 @@ sermon audio never leaves the machine.
 ## Quick start
 
 ```powershell
-cd D:\Sermons\Sermon_shorts
+cd D:\Sermons_Shorts\Sermon_shorts
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1     # once
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1     # each time
 powershell -ExecutionPolicy Bypass -File scripts\stop.ps1      # to stop
@@ -21,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File scripts\stop.ps1      # to stop
 Everything lives in `D:\Sermons`:
 
 ```
-D:\Sermons\
+D:\Sermons_Shorts\
   Sermon_shorts\               the app (backend, frontend, scripts, docs)
     backend\.venv\             Python environment
   db\  media\  models\  logs\  your data, models and logs
@@ -45,12 +45,12 @@ prints. Allow Node.js through Windows Firewall when Windows asks.
 | Web app | Next.js on port 3100 | `frontend/` |
 | API | FastAPI on 127.0.0.1:18765 (only reachable through the web app) | `backend/app` |
 | Worker | Background jobs: probe → audio → transcribe → index → AI analysis → select → render | `backend/app/worker.py` |
-| Database | SQLite | `D:\Sermons\db\app.db` |
-| Videos and clips | Originals are never modified; clips are stored separately | `D:\Sermons\media\<org>\<sermon>\` |
-| Transcription | faster-whisper `large-v3-turbo` on the RTX 3060 (CPU fallback) | `D:\Sermons\models\whisper` |
-| Sermon analysis | Ollama `qwen2.5:7b-instruct` | `D:\Sermons\models\ollama` |
+| Database | SQLite | `D:\Sermons_Shorts\db\app.db` |
+| Videos and clips | Originals are never modified; clips are stored separately | `D:\Sermons_Shorts\media\<org>\<sermon>\` |
+| Transcription | faster-whisper `large-v3-turbo` on the RTX 3060 (CPU fallback) | `D:\Sermons_Shorts\models\whisper` |
+| Sermon analysis | Ollama `qwen2.5:7b-instruct` | `D:\Sermons_Shorts\models\ollama` |
 | Search embeddings | Ollama `nomic-embed-text` | same |
-| Logs | api, worker and web logs | `D:\Sermons\logs` |
+| Logs | api, worker and web logs | `D:\Sermons_Shorts\logs` |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the schema, API and pipeline.
 
@@ -95,11 +95,30 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the schema, API and pipelin
 | `WHISPER_MODEL` | `large-v3-turbo` | `medium` is faster; `large-v3` is slower but slightly better for Swahili |
 | `VIDEO_ENCODER` | `auto` | `h264_nvenc` needs NVIDIA driver ≥ 610. Your driver (566) is older, so the CPU encoder `libx264` is used |
 | `MAX_UPLOAD_GB` / `MAX_DURATION_HOURS` | 20 / 6 | Upload limits, enforced on the server |
+| `PUBLIC_URL`, `SMTP_*` | not set | Optional: email password reset links (see below and `backend/.env.example`) |
+
+## Forgot password
+
+Click **Forgot password?** on the sign-in page. What happens next depends on your setup:
+
+- **A teammate forgot their password:** the owner and admins get a notification. An owner or admin
+  opens **Team**, clicks the key icon next to the person, and sends them the one-time link it
+  creates (by WhatsApp, for example). The link works once, for 24 hours. Admins can reset
+  members; only the owner can reset an admin.
+- **The owner forgot their password:** on the computer that runs the app, run
+  `powershell -ExecutionPolicy Bypass -File scripts\reset-password.ps1 -Email you@example.com`.
+  It prints a reset link that works once, for 60 minutes.
+- **Email (optional):** add the `PUBLIC_URL` and `SMTP_*` settings to `backend\.env` (a Gmail
+  account with an app password works for free), and reset links are emailed automatically.
+
+Using a reset link signs that account out on every other device. The forgot-password page shows
+the same message whether or not an email has an account, so it can't be used to find out who has
+one.
 
 ## Tests
 
 ```powershell
-cd D:\Sermons\Sermon_shorts\backend
+cd D:\Sermons_Shorts\Sermon_shorts\backend
 .venv\Scripts\python.exe -m pytest -q
 # full pipeline against a running API (uses a throwaway account):
 .venv\Scripts\python.exe scripts\e2e_smoke.py path\to\video.mp4 --base http://127.0.0.1:18765
@@ -107,7 +126,7 @@ cd D:\Sermons\Sermon_shorts\backend
 
 ## Backups
 
-Copy `D:\Sermons\db\app.db` while the app is stopped, and `D:\Sermons\media` if
+Copy `D:\Sermons_Shorts\db\app.db` while the app is stopped, and `D:\Sermons_Shorts\media` if
 you want to keep the videos. Deleting a sermon in the app removes its files.
 
 ## Known limits

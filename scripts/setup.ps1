@@ -1,6 +1,6 @@
 # One-time setup for Sermon Shorts. Safe to re-run.
 # Usage:  powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 [-DataDir D:\Sermons]
-param([string]$DataDir = "D:\Sermons")
+param([string]$DataDir = "D:\Sermons_Shorts")
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $be = Join-Path $root "backend"

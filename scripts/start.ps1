@@ -8,7 +8,7 @@ $fe = Join-Path $root "frontend"
 $py = "$be\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "No Python environment found at backend\.venv. Run scripts\setup.ps1 first." }
 
-$dataDir = "D:/Sermons"
+$dataDir = "D:/Sermons_Shorts"
 if (Test-Path "$be\.env") {
     $line = Get-Content "$be\.env" | Where-Object { $_ -match '^DATA_DIR=' } | Select-Object -First 1
     if ($line) { $dataDir = $line.Substring(9) }

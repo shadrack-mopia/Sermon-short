@@ -54,6 +54,17 @@ class User(TimestampMixin, Base):
     token_version: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class PasswordReset(TimestampMixin, Base):
+    """One-time password reset token. Only a SHA-256 hash of the token is stored."""
+    __tablename__ = "password_resets"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by: Mapped[str | None] = mapped_column(String(36))  # admin user id, "cli", or None (self-service email)
+    method: Mapped[str] = mapped_column(String(20), default="email")  # email | admin | cli
+
+
 class OrganizationMember(TimestampMixin, Base):
     __tablename__ = "organization_members"
     __table_args__ = (UniqueConstraint("org_id", "user_id"),)
